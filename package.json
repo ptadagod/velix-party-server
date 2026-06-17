@@ -1,0 +1,17 @@
+{
+  "name": "velix-party-server",
+  "version": "1.0.0",
+  "description": "Velix watch-party relay: rooms, ready-check, synced start, chat.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "socket.io": "^4.7.5",
+    "socket.io-client": "^4.8.3"
+  }
+}
