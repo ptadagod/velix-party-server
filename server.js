@@ -50,6 +50,7 @@ function roomState(code) {
     title: r.title,
     season: r.season,
     episode: r.episode,
+    embedUrls: r.embedUrls || [],
     started: r.started,
     members: [...r.members.entries()].map(([id, m]) => ({
       id,
@@ -77,7 +78,7 @@ io.on("connection", (socket) => {
 
   // Host creates a room for a specific title.
   socket.on("create_room", (payload, cb) => {
-    const { name, avatar, mediaType, mediaId, title, season, episode } = payload || {};
+    const { name, avatar, mediaType, mediaId, title, season, episode, embedUrls } = payload || {};
     let code = genCode();
     while (rooms.has(code)) code = genCode();
 
@@ -88,6 +89,7 @@ io.on("connection", (socket) => {
       title: title ?? "",
       season: season ?? 1,
       episode: episode ?? 1,
+      embedUrls: Array.isArray(embedUrls) ? embedUrls : [],
       members: new Map([[socket.id, { name: name || "Host", avatar: avatar || "", ready: false }]]),
       started: false,
     });
@@ -168,6 +170,20 @@ io.on("connection", (socket) => {
       avatar: m?.avatar || "",
       text: String(text).slice(0, 500),
       at: Date.now(),
+    });
+  });
+
+  // Typing indicator — broadcast to others in the room (not back to sender).
+  socket.on("typing", ({ typing } = {}) => {
+    if (!joinedCode) return;
+    const r = rooms.get(joinedCode);
+    if (!r) return;
+    const m = r.members.get(socket.id);
+    socket.to(joinedCode).emit("typing", {
+      id: socket.id,
+      name: m?.name || "?",
+      avatar: m?.avatar || "",
+      typing: !!typing,
     });
   });
 
