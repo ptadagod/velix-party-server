@@ -54,6 +54,7 @@ function roomState(code) {
     members: [...r.members.entries()].map(([id, m]) => ({
       id,
       name: m.name,
+      avatar: m.avatar,
       ready: m.ready,
       isHost: id === r.hostId,
     })),
@@ -76,7 +77,7 @@ io.on("connection", (socket) => {
 
   // Host creates a room for a specific title.
   socket.on("create_room", (payload, cb) => {
-    const { name, mediaType, mediaId, title, season, episode } = payload || {};
+    const { name, avatar, mediaType, mediaId, title, season, episode } = payload || {};
     let code = genCode();
     while (rooms.has(code)) code = genCode();
 
@@ -87,7 +88,7 @@ io.on("connection", (socket) => {
       title: title ?? "",
       season: season ?? 1,
       episode: episode ?? 1,
-      members: new Map([[socket.id, { name: name || "Host", ready: false }]]),
+      members: new Map([[socket.id, { name: name || "Host", avatar: avatar || "", ready: false }]]),
       started: false,
     });
 
@@ -99,7 +100,7 @@ io.on("connection", (socket) => {
 
   // A friend joins an existing room by code.
   socket.on("join_room", (payload, cb) => {
-    const { code, name } = payload || {};
+    const { code, name, avatar } = payload || {};
     const r = rooms.get((code || "").toUpperCase());
     if (!r) {
       if (typeof cb === "function") cb({ ok: false, error: "Room not found" });
@@ -110,7 +111,7 @@ io.on("connection", (socket) => {
       return;
     }
     const upper = (code || "").toUpperCase();
-    r.members.set(socket.id, { name: name || "Guest", ready: false });
+    r.members.set(socket.id, { name: name || "Guest", avatar: avatar || "", ready: false });
     socket.join(upper);
     joinedCode = upper;
     if (typeof cb === "function") cb({ ok: true, state: roomState(upper) });
@@ -164,6 +165,7 @@ io.on("connection", (socket) => {
     const m = r.members.get(socket.id);
     io.to(joinedCode).emit("chat", {
       name: m?.name || "?",
+      avatar: m?.avatar || "",
       text: String(text).slice(0, 500),
       at: Date.now(),
     });
